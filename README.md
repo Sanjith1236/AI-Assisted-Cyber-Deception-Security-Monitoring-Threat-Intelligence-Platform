@@ -1,0 +1,2 @@
+# AI-Assisted-Cyber-Deception-Security-Monitoring-Threat-Intelligence-Platform
+cloud-deployed security research environment designed to attract, observe, analyse, and document potentially malicious activity against exposed services. The platform combines honeypot technology, web-based deception, database monitoring, artificial intelligence, and centralized threat intelligence for studying attacker behaviour. 
