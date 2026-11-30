@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AI honeypot shell agent - Phase 4 v2.
+"""AI honeypot shell agent-Phase 4 v2.
 
 Deterministic fast paths for common commands, Ollama qwen2.5:3b with
 tool-calling for everything else. Persistent fake filesystem / network /
