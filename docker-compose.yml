@@ -19,10 +19,10 @@ services:
     ports:
       - "8080:80"
     environment:
-      - WORDPRESS_DB_HOST=mysql-honeypot
-      - WORDPRESS_DB_USER=wp_admin
-      - WORDPRESS_DB_PASSWORD=fake_db_pass_123
-      - WORDPRESS_DB_NAME=wp_honeypot
+      - WORDPRESS_DB_HOST= ${WP-HOST_NAME}
+      - WORDPRESS_DB_USER= ${WP_USERNAME}
+      - WORDPRESS_DB_PASSWORD= ${WP_PASSWORD}
+      - WORDPRESS_DB_NAME= ${WP_DATABASE}
     depends_on:
       - mysql-honeypot
     volumes:
@@ -46,10 +46,10 @@ services:
     image: mysql:5.7
     command: --general-log=1 --general-log-file=/var/log/mysql/mysql.log
     environment:
-      MYSQL_ROOT_PASSWORD: "fake_root_pass"
-      MYSQL_DATABASE: "wp_honeypot"
-      MYSQL_USER: "wp_admin"
-      MYSQL_PASSWORD: "fake_db_pass_123"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
       - "3306:3306"
     volumes:
@@ -78,8 +78,8 @@ services:
     environment:
       - LLM_URL=http://llm-relay:11434/api/chat
       - MODEL=qwen2.5:3b
-      - FAKE_HOST=svr04
-      - FAKE_USER=deploy
+      - FAKE_HOST= ${FAKE_HOST}
+      - FAKE_USER= ${FAKE_USER}
       - GEO_MMDB=/etc/geoip/dbip-city-lite.mmdb
       - GEO_HELPER_URL=http://geo-helper:8099/lookup
     volumes:
