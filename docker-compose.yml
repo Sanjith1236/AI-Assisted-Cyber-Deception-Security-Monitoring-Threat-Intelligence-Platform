@@ -1,0 +1,94 @@
+services:
+  cowrie:
+    build: /home/user/honeypot/config/cowrie
+    ports:
+      - "2222:2222"
+    volumes:
+      - /home/user/honeypot/logs/cowrie:/home/cowrie/cowrie-git/var/log/cowrie
+      - /home/user/honeypot/cowrie-honeyfs:/home/cowrie/cowrie-git/honeyfs
+      - /home/user/honeypot/txtcmds:/home/cowrie/cowrie-git/txtcmds
+      - /home/user/honeypot/config/cowrie/install_ai_hook.py:/home/cowrie/cowrie-git/install_ai_hook.py:ro
+      - /home/user/honeypot/config/cowrie/ai_relay.py:/home/cowrie/cowrie-git/ai_relay.py:ro
+      - /home/user/honeypot/config/cowrie/install_ai_hook.py:/home/cowrie/cowrie-git/install_ai_hook.py:ro
+      - /home/user/honeypot/config/cowrie/ai_relay.py:/home/cowrie/cowrie-git/ai_relay.py:ro
+      - /home/user/honeypot/config/cowrie/userdb.txt:/home/cowrie/cowrie-git/etc/userdb.txt:ro
+    restart: unless-stopped
+
+  wordpress:
+    build: /home/user/honeypot/config/wordpress
+    ports:
+      - "8080:80"
+    environment:
+      - WORDPRESS_DB_HOST=mysql-honeypot
+      - WORDPRESS_DB_USER=wp_admin
+      - WORDPRESS_DB_PASSWORD=fake_db_pass_123
+      - WORDPRESS_DB_NAME=wp_honeypot
+    depends_on:
+      - mysql-honeypot
+    volumes:
+      - /home/user/honeypot/logs/wordpress:/var/log/apache2
+      - /home/user/honeypot/data/wordpress:/var/www/html
+      - /home/user/honeypot/wordpress-bait/backups:/var/www/html/backups
+      - /home/user/honeypot/wordpress-bait/secrets:/var/www/html/secrets
+      - /home/user/honeypot/wordpress-bait/config:/var/www/html/config
+      - /home/user/honeypot/wordpress-bait/.env:/var/www/html/.env
+      - /home/user/honeypot/wordpress-bait/api-docs.html:/var/www/html/api-docs.html
+      - /home/user/honeypot/wordpress-bait/wp-content/uploads/2026/09/backup.log:/var/www/html/wp-content/uploads/2026/09/backup.log
+      - /home/user/honeypot/wordpress-bait/wp-config.php.bak:/var/www/html/wp-config.php.bak
+      - /home/user/honeypot/wordpress-bait/.git:/var/www/html/.git
+      - /home/user/honeypot/wordpress-bait/wp-content/debug.log:/var/www/html/wp-content/debug.log
+      - /home/user/honeypot/wordpress-bait/.env:/var/www/html/.env
+      - /home/user/honeypot/wordpress-bait/wp-content/mu-plugins:/var/www/html/wp-content/mu-plugins
+      - /home/user/honeypot/wordpress-bait/backup.tar.gz:/var/www/html/backup.tar.gz
+    restart: unless-stopped
+
+  mysql-honeypot:
+    image: mysql:5.7
+    command: --general-log=1 --general-log-file=/var/log/mysql/mysql.log
+    environment:
+      MYSQL_ROOT_PASSWORD: "fake_root_pass"
+      MYSQL_DATABASE: "wp_honeypot"
+      MYSQL_USER: "wp_admin"
+      MYSQL_PASSWORD: "fake_db_pass_123"
+    ports:
+      - "3306:3306"
+    volumes:
+      - /home/user/honeypot/logs/mysql:/var/log/mysql
+      - /home/user/honeypot/data/mysql:/var/lib/mysql
+    restart: unless-stopped
+
+  dashboard:
+    build: /home/user/honeypot/config/dashboard
+    ports:
+      - "5000:5000"
+    volumes:
+      - /home/user/honeypot/logs:/app/logs
+      - /home/user/honeypot/config/dashboard:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  ai-agent:
+    build:
+      context: ./ai-agent
+      dockerfile: Dockerfile
+    container_name: honeypot-ai-agent-1
+    user: "1000:1000"
+    ports:
+      - "9000:9000"
+    environment:
+      - LLM_URL=http://llm-relay:11434/api/chat
+      - MODEL=qwen2.5:3b
+      - FAKE_HOST=svr04
+      - FAKE_USER=deploy
+      - GEO_MMDB=/etc/geoip/dbip-city-lite.mmdb
+      - GEO_HELPER_URL=http://geo-helper:8099/lookup
+    volumes:
+      - ./ai-agent/state:/var/lib/agent
+      - ./data:/etc/geoip:ro
+      - /home/user/honeypot/logs/cowrie:/var/log/cowrie:ro
+      - /home/user/honeypot/logs/wordpress:/var/log/apache2:ro
+      - /home/user/honeypot/logs/mysql:/var/log/mysql:ro
+    extra_hosts:
+      - "geo-helper:host-gateway"
+      - "llm-relay:host-gateway"
+    restart: unless-stopped
