@@ -1,0 +1,62 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+**/secrets/
+
+# AWS credentials
+.aws/
+credentials
+*.ppk
+
+# Runtime data and persistence
+data/
+**/mysql/
+**/wordpress/uploads/
+backups/
+**/backups/
+
+# Logs
+logs/
+**/logs/
+*.log
+
+# AI agent runtime state
+ai-agent/state/
+state/
+**/attackers/
+**/reports/
+log_offsets.json
+
+# GeoIP caches and generated data
+geo-override.json
+*.mmdb
+
+# WordPress configuration
+wp-config.php
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Generated reports
+*.csv
+*.jsonl
