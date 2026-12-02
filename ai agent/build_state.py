@@ -6,6 +6,7 @@
 Reads cowrie-honeyfs/ and wordpress-bait/ (if present) so the shell world
 matches the SSH honeypot filesystem and the WordPress bait files.
 """
+
 import json
 import os
 import posixpath
@@ -647,7 +648,6 @@ def main():
     if n_wp == 0 and WPBAIT.is_dir():
         print("  WARNING: no wp-bait files copied (all excluded?)")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
