@@ -120,7 +120,7 @@ def count_cowrie_logins():
 
 @app.route("/")
 def index():
-    return render_("index.html")
+    return render_template("index.html")
 
 @app.route("/api/logs")
 def get_logs():
