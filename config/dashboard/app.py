@@ -10,7 +10,6 @@ GEO_MEM = {}
 GEO_NEG = {}
 GEO_LOCK = threading.Lock()
 
-
 def _geo_unknown(status):
     return {"status": status, "country": "Unknown", "country_code": "",
             "city": "", "region": "", "latitude": 0.0, "longitude": 0.0,
@@ -121,7 +120,7 @@ def count_cowrie_logins():
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_("index.html")
 
 @app.route("/api/logs")
 def get_logs():
