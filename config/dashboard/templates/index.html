@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Honeypot Monitoring - Sentinel</title>
+<style>
+:root{--bg:#0a0e1a;--bg2:#0f1629;--bg3:#141c30;--bg4:#1a2540;--border:#1e2d4a;--text:#e2e8f0;--text2:#8899b4;--accent:#3b82f6;--accent2:#6366f1;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--purple:#a855f7;--cyan:#06b6d4;--sidebar-w:220px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Sidebar */
+.sidebar{width:var(--sidebar-w);background:var(--bg2);border-right:1px solid var(--border);position:fixed;top:0;bottom:0;left:0;display:flex;flex-direction:column;z-index:100}
+.sidebar-logo{padding:20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.sidebar-logo .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff}
+.sidebar-logo .logo-text{font-size:15px;font-weight:700;color:var(--text)}
+.sidebar-logo .logo-sub{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:1px}
+.sidebar-nav{flex:1;padding:12px 8px;overflow-y:auto}
+.nav-section{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text2);padding:16px 12px 6px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13.5px;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(59,130,246,.15);color:var(--accent)}
+.nav-item .icon{width:18px;text-align:center;font-size:14px}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--text2)}
+
+/* Main */
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh}
+
+/* Topbar */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50}
+.search-box{flex:1;max-width:400px;position:relative}
+.search-box input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 12px 8px 36px;color:var(--text);font-size:13px;outline:none}
+.search-box input:focus{border-color:var(--accent)}
+.search-box::before{content:"\1F50D";position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.5}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.topbar-badge{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.topbar-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.topbar-badge .dot.off{background:var(--red)}
+
+/* Page header */
+.page-header{padding:24px 24px 0}
+.page-header h1{font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px}
+.page-header h1 .status{font-size:11px;background:rgba(34,197,94,.15);color:var(--green);padding:3px 10px;border-radius:20px;font-weight:600}
+.page-header p{color:var(--text2);font-size:13px;margin-top:6px}
+.server-info{position:absolute;right:24px;top:72px;text-align:right;font-size:12px;color:var(--text2)}
+.server-info .online{color:var(--green);font-weight:600}
+
+/* Content */
+.content{padding:20px 24px 40px}
+.section{margin-bottom:24px}
+.section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-title .link{margin-left:auto;font-size:12px;color:var(--accent);cursor:pointer;text-transform:none;letter-spacing:0}
+
+/* Cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:24px}
+.kpi{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.kpi .kpi-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px}
+.kpi .kpi-icon.red{background:rgba(239,68,68,.15);color:var(--red)}
+.kpi .kpi-icon.blue{background:rgba(59,130,246,.15);color:var(--accent)}
+.kpi .kpi-icon.purple{background:rgba(168,85,247,.15);color:var(--purple)}
+.kpi .kpi-icon.cyan{background:rgba(6,182,212,.15);color:var(--cyan)}
+.kpi .kpi-icon.amber{background:rgba(245,158,11,.15);color:var(--amber)}
+.kpi .kpi-value{font-size:28px;font-weight:700;line-height:1}
+.kpi .kpi-label{font-size:12px;color:var(--text2);margin-top:4px}
+.kpi .kpi-trend{font-size:11px;margin-top:8px;display:flex;align-items:center;gap:4px}
+.kpi .kpi-trend.up{color:var(--green)}
+.kpi .kpi-trend.down{color:var(--red)}
+.kpi .kpi-trend.flat{color:var(--text2)}
+
+/* Panels */
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.panel{background:var(--bg3);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.panel-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.panel-header h3{font-size:13px;font-weight:600;color:var(--text)}
+.panel-header .panel-icon{font-size:14px}
+.panel-header .live-badge{font-size:10px;background:rgba(239,68,68,.15);color:var(--red);padding:2px 8px;border-radius:10px;font-weight:600;margin-left:auto;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.5}}
+.panel-body{padding:8px 0;max-height:420px;overflow-y:auto}
+.panel-body.no-pad{padding:0}
+
+/* Alerts */
+.alert-row{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border);font-size:12.5px;cursor:default;transition:background .1s}
+.alert-row:hover{background:var(--bg4)}
+.alert-row:last-child{border-bottom:none}
+.sev-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sev-dot.high{background:var(--red)}.sev-dot.medium{background:var(--amber)}.sev-dot.low{background:var(--accent)}
+.alert-title{flex:1;color:var(--text);font-weight:500}
+.alert-ip{font-family:monospace;color:var(--accent);font-size:12px}
+.alert-time{color:var(--text2);font-size:11px;white-space:nowrap}
+.alert-detail{color:var(--text2);font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Distribution */
+.dist-row{display:flex;align-items:center;gap:12px;padding:10px 18px}
+.dist-label{width:80px;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.dist-bar-bg{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.dist-bar{height:100%;border-radius:4px;transition:width .6s ease}
+.dist-pct{width:50px;text-align:right;font-size:12px;font-weight:600;color:var(--text)}
+.dist-count{width:50px;text-align:right;font-size:11px;color:var(--text2)}
+
+/* Top IPs */
+.ip-row{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border);font-size:12.5px}
+.ip-row:last-child{border-bottom:none}
+.ip-row:hover{background:var(--bg4)}
+.ip-flag{font-size:14px}
+.ip-addr{font-family:monospace;font-weight:600;color:var(--text);width:120px}
+.ip-events{color:var(--accent);font-weight:600;width:60px;text-align:right}
+.ip-last{color:var(--text2);font-size:11px;flex:1;text-align:right}
+
+/* Service health */
+.svc-row{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border);font-size:12.5px}
+.svc-row:last-child{border-bottom:none}
+.svc-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.svc-icon.ssh{background:rgba(239,68,68,.15);color:var(--red)}
+.svc-icon.wp{background:rgba(59,130,246,.15);color:var(--accent)}
+.svc-icon.mysql{background:rgba(34,197,94,.15);color:var(--green)}
+.svc-icon.agent{background:rgba(168,85,247,.15);color:var(--purple)}
+.svc-icon.dash{background:rgba(6,182,212,.15);color:var(--cyan)}
+.svc-name{flex:1;color:var(--text);font-weight:500}
+.svc-status{font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px}
+.svc-status.up{color:var(--green)}.svc-status.down{color:var(--red)}
+.svc-status .dot{width:6px;height:6px;border-radius:50%}
+.svc-status.up .dot{background:var(--green)}.svc-status.down .dot{background:var(--red)}
+
+/* Shell feed table */
+.shell-table{width:100%;border-collapse:collapse;font-size:12px}
+.shell-table th{background:var(--bg2);color:var(--text2);text-transform:uppercase;font-size:10px;letter-spacing:1px;padding:8px 14px;text-align:left;border-bottom:1px solid var(--border);position:sticky;top:0}
+.shell-table td{padding:7px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+.shell-table tr:hover td{background:var(--bg4)}
+.shell-table .ts{color:var(--text2);font-size:11px;white-space:nowrap}
+.shell-table .ip{font-family:monospace;color:var(--accent);font-weight:600}
+.shell-table .cmd{font-family:monospace;color:var(--green);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shell-table .out{color:var(--text2);font-size:11px;max-width:280px;word-break:break-all;white-space:normal;line-height:1.4}
+.shell-table .svc{font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600}
+.shell-table .svc.shell{background:rgba(59,130,246,.15);color:var(--accent)}
+.shell-table .svc.ssh{background:rgba(239,68,68,.15);color:var(--red)}
+
+/* Logs table */
+.logs-table{width:100%;border-collapse:collapse;font-size:12px}
+.logs-table th{background:var(--bg2);color:var(--text2);text-transform:uppercase;font-size:10px;letter-spacing:1px;padding:8px 14px;text-align:left;border-bottom:1px solid var(--border)}
+.logs-table td{padding:7px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+.logs-table tr:hover td{background:var(--bg4)}
+.logs-table .ts{color:var(--text2);font-size:11px;white-space:nowrap}
+.logs-table .ip{font-family:monospace;color:var(--accent)}
+.logs-table .event{color:var(--text);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logs-table .detail{color:var(--text2);font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sev-badge{font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600}
+.sev-badge.high{background:rgba(239,68,68,.15);color:var(--red)}
+.sev-badge.medium{background:rgba(245,158,11,.15);color:var(--amber)}
+.sev-badge.low{background:rgba(59,130,246,.15);color:var(--accent)}
+
+/* Attackers table */
+.attackers-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.attackers-table th{background:var(--bg2);color:var(--text2);text-transform:uppercase;font-size:10px;letter-spacing:1px;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border)}
+.attackers-table td{padding:10px 14px;border-bottom:1px solid var(--border)}
+.attackers-table tr:hover td{background:var(--bg4)}
+.attackers-table .ip{font-family:monospace;font-weight:600;color:var(--text)}
+.report-btn{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:11px;font-weight:600;transition:background .15s}
+.report-btn:hover{background:#2563eb}
+
+/* Filters */
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.filter-btn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;color:var(--text2);font-weight:500;transition:all .15s}
+.filter-btn:hover{border-color:var(--accent);color:var(--text)}
+.filter-btn.active{background:rgba(59,130,246,.15);border-color:var(--accent);color:var(--accent)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;max-width:920px;width:100%;padding:28px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.modal-box h2{font-size:18px;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.modal-close{float:right;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 14px;cursor:pointer;color:var(--text2);font-size:13px}
+.modal-close:hover{color:var(--text);border-color:var(--accent)}
+.modal-meta{color:var(--text2);font-size:12.5px;margin:8px 0 16px}
+.modal-section{margin-bottom:18px}
+.modal-section h4{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:8px}
+.modal-section pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;overflow-x:auto;white-space:pre-wrap;font-family:monospace}
+.ttp-chip{display:inline-block;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);color:var(--accent);border-radius:6px;padding:3px 10px;margin:2px 4px 2px 0;font-size:11px;font-weight:600}
+.sev-badge-big{font-size:12px;padding:4px 12px;border-radius:6px;font-weight:700}
+.sev-badge-big.high{background:rgba(239,68,68,.15);color:var(--red)}
+.sev-badge-big.medium{background:rgba(245,158,11,.15);color:var(--amber)}
+.sev-badge-big.low{background:rgba(34,197,94,.15);color:var(--green)}
+.badge-ssh,.badge-scan,.badge-wp{font-size:10px;padding:1px 6px;border-radius:4px;font-weight:700;letter-spacing:.5px}
+.badge-ssh{background:rgba(239,68,68,.15);color:var(--red)}
+.badge-scan{background:rgba(168,85,247,.15);color:#a855f7}
+.badge-wp{background:rgba(59,130,246,.15);color:#3b82f6}
+.badge-net{font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700;letter-spacing:.5px;white-space:nowrap;vertical-align:middle}
+.badge-net.tor{background:rgba(239,68,68,.2);color:#ff6b6b}
+.badge-net.proxy{background:rgba(245,158,11,.2);color:#fbbf24}
+.badge-net.datacenter{background:rgba(168,85,247,.2);color:#c084fc}
+.badge-net.mobile{background:rgba(59,130,246,.2);color:#60a5fa}
+.badge-net.residential{background:rgba(34,197,94,.18);color:#4ade80}
+.badge-net.unknown{background:rgba(148,163,184,.15);color:#94a3b8}
+.net-mix{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0}
+.net-mix .chip{font-size:11px;padding:3px 9px;border-radius:10px;background:rgba(255,255,255,.05);color:#94a3b8}
+.net-mix .chip b{color:#e2e8f0}
+.dl-btn{display:inline-block;margin-top:12px;background:var(--green);color:#fff;padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;text-decoration:none}
+
+/* Empty state */
+.empty-state{padding:32px;text-align:center;color:var(--text2);font-size:13px}
+
+/* Responsive */
+@media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.grid-3{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.kpi-grid{grid-template-columns:1fr 1fr}.grid-3,.grid-2{grid-template-columns:1fr}.sidebar{display:none}.main{margin-left:0}}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">S</div>
+    <div><div class="logo-text">Sentinel</div><div class="logo-sub">Security Operations</div></div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Monitoring</div>
+    <div class="nav-item active" onclick="showSection('overview')"><span class="icon">&#9632;</span> Overview</div>
+    <div class="nav-item" onclick="showSection('attackers')"><span class="icon">&#9881;</span> Attackers</div>
+    <div class="nav-item" onclick="showSection('logs')"><span class="icon">&#9776;</span> Logs</div>
+    <div class="nav-item" onclick="showSection('live')"><span class="icon">&#9654;</span> Live Feed</div>
+    <div class="nav-section">Intelligence</div>
+    <div class="nav-item" onclick="showSection('reports')"><span class="icon">&#9878;</span> Reports</div>
+    <div class="nav-item" onclick="showSection('alerts')"><span class="icon">&#9888;</span> Alerts</div>
+    <div class="nav-section">Operations</div>
+    <div class="nav-item" onclick="showSection('control')"><span class="icon">&#9881;</span> Control</div>
+  </div>
+  <div class="sidebar-footer">Honeypot v2.0</div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="search-box"><input type="text" id="search" placeholder="Search IP, hostname, event..." oninput="handleSearch(this.value)"></div>
+    <div class="topbar-right">
+      <div class="topbar-badge"><span class="dot"></span> Online</div>
+      <div class="topbar-badge" id="server-ip-badge">Server: --</div>
+    </div>
+  </div>
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <h1>Honeypot Monitoring <span class="status">Online</span></h1>
+    <p>Track and analyze incoming attacks, connections and malicious activity on your honeypot server.</p>
+  </div>
+
+  <!-- ==================== OVERVIEW SECTION ==================== -->
+  <div class="content" id="section-overview">
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-icon red">&#128274;</div>
+        <div class="kpi-value" id="kpi-ssh">0</div>
+        <div class="kpi-label">SSH Attempts</div>
+        <div class="kpi-trend flat" id="kpi-ssh-trend">&mdash;</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon blue">&#127760;</div>
+        <div class="kpi-value" id="kpi-wp">0</div>
+        <div class="kpi-label">WordPress Attacks</div>
+        <div class="kpi-trend flat" id="kpi-wp-trend">&mdash;</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon purple">&#128451;</div>
+        <div class="kpi-value" id="kpi-mysql">0</div>
+        <div class="kpi-label">MySQL Probes</div>
+        <div class="kpi-trend flat" id="kpi-mysql-trend">&mdash;</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon purple">&#128270;</div>
+        <div class="kpi-value" id="kpi-docker">0</div>
+        <div class="kpi-label">Active Scans</div>
+        <div class="kpi-trend flat" id="kpi-docker-trend">&mdash;</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon amber">&#9000;</div>
+        <div class="kpi-value" id="kpi-shell">0</div>
+        <div class="kpi-label">Shell Attackers</div>
+        <div class="kpi-trend flat" id="kpi-shell-trend">&mdash;</div>
+      </div>
+    </div>
+
+    <!-- Attack Distribution (Overview keeps KPIs + this chart + health only) -->
+    <div class="panel section">
+      <div class="panel-header"><span class="panel-icon">&#128200;</span><h3>Attack Distribution</h3></div>
+      <div class="panel-body" id="dist-panel"><div class="empty-state">Loading...</div></div>
+    </div>
+
+    <!-- Service Health -->
+    <div class="panel section">
+      <div class="panel-header"><span class="panel-icon">&#9889;</span><h3>Service Health</h3></div>
+      <div class="panel-body" id="health-panel"><div class="empty-state">Checking...</div></div>
+    </div>
+  </div>
+
+  <!-- ==================== ATTACKERS SECTION ==================== -->
+  <div class="content" id="section-attackers" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#127758;</span><h3>Top Attacking IPs</h3></div>
+      <div class="panel-body" id="topips-full"><div class="empty-state">Loading...</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#128737;</span><h3>Attacker Network Mix</h3></div>
+      <div class="panel-body" id="netmix-panel"><div class="empty-state">Loading...</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#127760;</span><h3>Browser Fingerprints</h3></div>
+      <div class="panel-body no-pad" id="fp-panel"><div class="empty-state">Loading...</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#9888;</span><h3>All Known Attackers</h3><span class="live-badge">LIVE</span></div>
+      <div class="panel-body no-pad" id="attackers-full"><div class="empty-state">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- ==================== LOGS SECTION ==================== -->
+  <div class="content" id="section-logs" style="display:none">
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="loadSectionLogs('all',this)">All</button>
+      <button class="filter-btn" onclick="loadSectionLogs('cowrie',this)">SSH</button>
+      <button class="filter-btn" onclick="loadSectionLogs('wordpress',this)">WordPress</button>
+      <button class="filter-btn" onclick="loadSectionLogs('mysql',this)">MySQL</button>
+      <button class="filter-btn" onclick="loadSectionLogs('docker-api',this)">Docker</button>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#128196;</span><h3>Service Logs</h3></div>
+      <div class="panel-body no-pad" id="logs-section-panel"><div class="empty-state">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- ==================== LIVE FEED SECTION ==================== -->
+  <div class="content" id="section-live" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#9654;</span><h3>Live Event Feed</h3><span class="live-badge">LIVE</span></div>
+      <div class="panel-body no-pad" id="live-full"><div class="empty-state">Waiting for activity...</div></div>
+    </div>
+  </div>
+
+  <!-- ==================== ALERTS SECTION ==================== -->
+  <div class="content" id="section-alerts" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#9888;</span><h3>All Alerts</h3><span class="live-badge">LIVE</span></div>
+      <div class="panel-body no-pad" id="alerts-full"><div class="empty-state">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- ==================== REPORTS SECTION ==================== -->
+  <div class="content" id="section-reports" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#9878;</span><h3>Aggregate Reports</h3></div>
+      <div class="panel-body">
+        <button class="report-btn" onclick="loadReport('weekly')">Weekly</button>
+        <button class="report-btn" onclick="loadReport('monthly')">Monthly</button>
+        <div id="dl-rep-row" style="display:none;margin-top:10px">
+          <button class="report-btn" id="dl-rep-md">Download .md</button>
+          <button class="report-btn" id="dl-rep-json">Download .json</button>
+        </div>
+        <pre id="report-out" style="margin-top:12px;white-space:pre-wrap">Select a report.</pre>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:20px">
+      <div class="panel-header"><span class="panel-icon">&#128270;</span><h3>IOC Extractor</h3></div>
+      <div class="panel-body">
+        <p style="margin:0 0 12px;color:var(--muted,#8b95a7);font-size:13px">
+          Indicators of compromise pulled from all attacker sessions and Cowrie logs.
+          Export to blocklists / SIEM.
+        </p>
+        <button class="report-btn" onclick="loadIOCs(7)">Last 7 days</button>
+        <button class="report-btn" onclick="loadIOCs(30)">Last 30 days</button>
+        <button class="report-btn" onclick="loadIOCs(0)">All time</button>
+        <div id="ioc-dl-row" style="display:none;margin-top:10px">
+          <button class="report-btn" id="ioc-dl-json">Download .json</button>
+          <button class="report-btn" id="ioc-dl-csv">Download .csv</button>
+        </div>
+        <div id="ioc-out" style="margin-top:12px;color:var(--muted,#8b95a7);font-size:13px">Select a window to extract IOCs.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTROL SECTION ==================== -->
+  <div class="content" id="section-control" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#9881;</span><h3>Service Control Center</h3><span class="live-badge" id="ctl-mode-badge">--</span></div>
+      <div class="panel-body">
+        <p style="margin:0 0 12px;color:var(--muted,#8b95a7);font-size:13px">
+          Master switch controls all attacker-facing honeypot services at once.
+          <b>ARMED</b> = accepting attackers · <b>STEALTH</b> = dark (public scans get nothing).
+        </p>
+        <button class="report-btn" id="ctl-arm-btn" onclick="ctlSetMode('armed')">ARM ALL</button>
+        <button class="report-btn" id="ctl-stealth-btn" onclick="ctlSetMode('stealth')">STEALTH (go dark)</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#128736;</span><h3>Services</h3></div>
+      <div class="panel-body">
+        <div id="ctl-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
+          <div class="empty-state">Loading...</div>
+        </div>
+        <p id="ctl-warn" style="margin-top:10px;font-size:12px;color:#e0a30b;display:none"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">&#128220;</span><h3>Control Audit Log</h3></div>
+      <div class="panel-body">
+        <pre id="ctl-log" style="margin:0;white-space:pre-wrap;font-size:12px;color:var(--muted,#8b95a7)">No actions yet.</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeReport()">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeReport()">Close</button>
+    <div id="modal-body"><div class="empty-state">Generating report...</div></div>
+  </div>
+</div>
+
+<script>
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+// ---- Section navigation ----
+function showSection(name){
+  document.querySelectorAll('.content').forEach(s=>s.style.display='none');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el=document.getElementById('section-'+name);
+  if(el)el.style.display='';
+  const nav=[...document.querySelectorAll('.nav-item')].find(n=>n.getAttribute('onclick').includes(name));
+  if(nav)nav.classList.add('active');
+  if(name==='attackers')loadAttackersFull();
+  if(name==='logs')loadSectionLogs('all');
+  if(name==='alerts')loadAlertsFull();
+  if(name==='reports')loadReport('weekly');
+  if(name==='control')loadServices();
+}
+
+// ---- KPI / Summary ----
+function loadSummary(){
+  fetch('/api/summary').then(r=>r.json()).then(d=>{
+    document.getElementById('kpi-ssh').textContent=(d.ssh||0).toLocaleString();
+    document.getElementById('kpi-wp').textContent=(d.wordpress||0).toLocaleString();
+    document.getElementById('kpi-mysql').textContent=(d.mysql||0).toLocaleString();
+    document.getElementById('kpi-docker').textContent=(d.events&&d.events.scan||0).toLocaleString();
+    document.getElementById('kpi-shell').textContent=(d.shell_attackers||0).toLocaleString();
+  }).catch(()=>{});
+}
+
+// ---- Attack Distribution ----
+function loadDist(){
+  fetch('/api/distribution').then(r=>r.json()).then(d=>{
+    const c=d.counts||{},total=d.total||1;
+    const colors={SSH:'#ef4444',WordPress:'#3b82f6',MySQL:'#22c55e',Shell:'#f59e0b',Scan:'#a855f7'};
+    const icons={SSH:'&#128274;',WordPress:'&#127760;',MySQL:'&#128451;',Shell:'&#9000;',Scan:'&#128270;'};
+    let html='';
+    for(const[k,v]of Object.entries(c)){
+      const pct=total>0?(v/total*100):0;
+      html+='<div class="dist-row"><div class="dist-label">'+(icons[k]||'')+' '+esc(k)+'</div>'+
+        '<div class="dist-bar-bg"><div class="dist-bar" style="width:'+pct.toFixed(1)+'%;background:'+colors[k]+'"></div></div>'+
+        '<div class="dist-pct">'+pct.toFixed(1)+'%</div>'+
+        '<div class="dist-count">'+v.toLocaleString()+'</div></div>';
+    }
+    document.getElementById('dist-panel').innerHTML=html||'<div class="empty-state">No data</div>';
+  }).catch(()=>{});
+}
+
+// ---- Top IPs (Attackers page) ----
+function loadTopIPs(){
+  fetch('/api/top-ips').then(r=>r.json()).then(d=>{
+    const el=document.getElementById('topips-full');
+    if(!el)return;
+    const ips=d.ips||[];
+    if(!ips.length){el.innerHTML='<div class="empty-state">No attackers yet</div>';return;}
+    let html='';
+    ips.forEach(a=>{
+      const org=a.as_org||'';
+      html+='<div class="ip-row" style="flex-wrap:wrap"><span class="ip-flag">&#127758;</span>'+
+        '<span class="ip-addr">'+esc(a.ip)+' '+(a.net_type?netBadge(a.net_type):'')+'</span>'+
+        (org?'<span class="ip-org" style="color:#888;font-size:11px;flex:1;min-width:120px">'+esc((a.asn?a.asn+' ':'')+org)+'</span>':'')+
+        '<span class="ip-events">'+a.events.toLocaleString()+'</span>'+
+        '<span class="ip-last">'+esc(a.last_seen||'-')+'</span></div>';
+    });
+    document.getElementById('topips-full').innerHTML=html;
+  }).catch(()=>{});
+}
+
+// ---- Alerts (dedicated page; overview panel removed) ----
+function renderAlerts(alerts,targetId){
+  const el=document.getElementById(targetId);
+  if(!el)return;
+  if(!alerts.length){el.innerHTML='<div class="empty-state">No alerts yet</div>';return;}
+  let html='';
+  alerts.forEach(a=>{
+    const sev=a.severity||'low';
+    html+='<div class="alert-row"><span class="sev-dot '+sev+'"></span>'+
+      '<span class="alert-title">'+esc(a.title||a.type||'Alert')+'</span>'+
+      '<span class="alert-ip">'+esc(a.ip)+'</span>'+
+      '<span class="alert-detail">'+esc(a.detail||'')+'</span>'+
+      '<span class="alert-time">'+esc((a.ts||'').slice(0,19))+'</span></div>';
+  });
+  el.innerHTML=html;
+}
+function loadAlerts(){
+  fetch('/api/recent-alerts?limit=15').then(r=>r.json()).then(d=>{
+    renderAlerts(d.alerts||[],'alerts-full');
+  }).catch(()=>{});
+}
+function loadAlertsFull(){
+  const el=document.getElementById('alerts-full');
+  if(el)el.innerHTML='<div class="empty-state">Loading...</div>';
+  fetch('/api/recent-alerts?limit=50').then(r=>r.json()).then(d=>{
+    renderAlerts(d.alerts||[],'alerts-full');
+  }).catch(()=>{});
+}
+
+// ---- Service Health ----
+function loadHealth(){
+  fetch('/api/service-health').then(r=>r.json()).then(d=>{
+    const svcs=d.services||[];
+    let html='';
+    svcs.forEach(s=>{
+      html+='<div class="svc-row"><div class="svc-icon '+esc(s.icon)+'">'+esc(s.name[0])+'</div>'+
+        '<span class="svc-name">'+esc(s.name)+'</span>'+
+        '<span class="svc-status '+(s.up?'up':'down')+'"><span class="dot"></span>'+esc(s.status)+'</span></div>';
+    });
+    document.getElementById('health-panel').innerHTML=html;
+  }).catch(()=>{});
+}
+
+// ---- Attackers ----
+const NET_LABELS={tor:'TOR EXIT',proxy:'PROXY/VPN',datacenter:'DATACENTER',mobile:'MOBILE',residential:'RESIDENTIAL',unknown:'UNKNOWN'};
+function netBadge(t){
+  if(!t||t==='unknown')return '';
+  return '<span class="badge-net '+esc(t)+'">'+NET_LABELS[t]+'</span>';
+}
+function renderNetMix(shellRows){
+  const el=document.getElementById('netmix-panel');
+  if(!el)return;
+  const seen={};
+  (shellRows||[]).forEach(a=>{
+    const ip=a.ip,t=((a.geo||{}).net_type)||'unknown';
+    if(ip)seen[ip]=t;
+  });
+  fetch('/api/fp?limit=300').then(r=>r.json()).then(d=>{
+    (d.rows||[]).forEach(r=>{
+      const ip=r.ip||'';
+      const p=ip.split('.').map(Number);
+      const priv=p.length===4&&(p[0]===10||p[0]===127||(p[0]===172&&p[1]>=16&&p[1]<=31)||(p[0]===192&&p[1]===168));
+      if(ip&&!priv&&!seen[ip])seen[ip]=r.net_type||'unknown';
+    });
+    paintNetMix(el,seen);
+  }).catch(()=>paintNetMix(el,seen));
+}
+function paintNetMix(el,seen){
+  const total=Object.keys(seen).length;
+  if(!total){el.innerHTML='<div class="empty-state">No visitors yet - shell intruders and browser fingerprints will appear here</div>';return;}
+  const counts={};
+  Object.values(seen).forEach(t=>{counts[t]=(counts[t]||0)+1;});
+  const keys=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+  const COLORS={tor:'#ff6b6b',proxy:'#fbbf24',datacenter:'#c084fc',mobile:'#60a5fa',residential:'#4ade80',unknown:'#94a3b8'};
+  const MEAN={
+    tor:'Exit node of the Tor network - deliberately anonymized',
+    proxy:'Known VPN/proxy service - deliberately anonymized',
+    datacenter:'Cloud/VPS hosting - bot & scanner infrastructure',
+    mobile:'Mobile carrier NAT - on-the-go connection',
+    residential:'Home/ISP connection - likely a real person',
+    unknown:'Unclassified network'
+  };
+  let h='<table class="attackers-table"><tr><th>NETWORK</th><th>UNIQUE IPS</th><th>SHARE</th><th>ASSESSMENT</th></tr>';
+  keys.forEach(k=>{
+    const n=counts[k],pct=n/total*100;
+    const c=COLORS[k]||'#94a3b8';
+    h+='<tr><td><span class="badge-net '+(k==='unknown'?'':esc(k))+'">'+(NET_LABELS[k]||esc(k).toUpperCase())+'</span></td>'+
+      '<td style="font-weight:700;font-size:15px">'+n+'</td>'+
+      '<td style="min-width:200px"><div style="display:flex;align-items:center;gap:8px">'+
+      '<div style="flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden">'+
+      '<div style="width:'+pct.toFixed(1)+'%;height:100%;background:'+c+';border-radius:4px;transition:width .4s"></div></div>'+
+      '<span style="color:#94a3b8;font-size:11px;min-width:34px">'+pct.toFixed(0)+'%</span></div></td>'+
+      '<td style="color:#8892a6;font-size:12px">'+(MEAN[k]||'')+'</td></tr>';
+  });
+  h+='</table><div style="font-size:11px;color:#64748b;padding-top:8px">Unique IPs across shell intruders + browser visitors</div>';
+  el.innerHTML=h;
+}
+// ---- Browser Fingerprints ----
+function loadFP(){
+  fetch('/api/fp?limit=200').then(r=>r.json()).then(d=>{
+    const el=document.getElementById('fp-panel');
+    if(!el)return;
+    const rows=d.rows||[];
+    if(!rows.length){el.innerHTML='<div class="empty-state">No JS-executing visitors yet - fingerprints appear when a real browser loads the bait site</div>';return;}
+    let h='<table class="attackers-table"><tr><th>Time (UTC)</th><th>IP</th><th>Network</th><th>Browser</th><th>OS</th><th>Timezone</th><th>Lang</th><th>Screen</th><th>GPU</th><th>Fingerprint</th></tr>';
+    rows.forEach(r=>{
+      h+='<tr><td style="color:#64748b;white-space:nowrap">'+esc((r.ts||'').slice(5,19))+'</td>'+
+        '<td class="ip">'+esc(r.ip)+(r.mobile?' &#128241;':'')+'</td>'+
+        '<td>'+(r.net_type?netBadge(r.net_type):'')+'</td>'+
+        '<td>'+esc(r.browser||'-')+'</td>'+
+        '<td>'+esc(r.os||'-')+'</td>'+
+        '<td>'+esc(r.tz||'-')+'</td>'+
+        '<td>'+esc(r.lang||'-')+'</td>'+
+        '<td>'+esc(r.screen||'-')+'</td>'+
+        '<td style="color:#888;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.gpu||'')+'">'+esc(r.gpu||'-')+'</td>'+
+        '<td><code style="font-size:11px;color:#a855f7">'+esc((r.fp||'').slice(0,10))+'</code></td></tr>';
+    });
+    h+='</table>';
+    el.innerHTML=h;
+  }).catch(()=>{});
+}
+
+function isShellAttacker(a){
+  const m=a.meta||{},ip=a.ip||'';
+  if(!ip||ip==='1.2.3.4'||ip==='0.0.0.0')return false;
+  const p=ip.split('.').map(Number);
+  if(p.length!==4||p.some(isNaN))return false;
+  if(p[0]===127||p[0]===10||p[0]===0)return false;
+  if(p[0]===172&&p[1]>=16&&p[1]<=31)return false;
+  if(p[0]===192&&p[1]===168)return false;
+  if(p[0]===169&&p[1]===254)return false;
+  if(p[0]===100&&p[1]>=64&&p[1]<=127)return false;
+  return (m.sessions||[]).length>0 || (m.cmd_count||0)>0;
+}
+function renderAttackers(rows,targetId){
+  const el=document.getElementById(targetId);
+  if(!rows.length){el.innerHTML='<div class="empty-state">No shell attackers yet - connect to SSH port 2222</div>';return;}
+  let html='<table class="attackers-table"><tr><th>IP</th><th>Location</th><th>First Seen</th><th>Last Seen</th><th>Sessions</th><th>Commands</th><th>Tools</th><th></th></tr>';
+  rows.forEach((a,i)=>{
+    const m=a.meta||{},g=a.geo||{};
+    const loc=esc(g.country||'Unknown')+(g.city?', '+esc(g.city):'');
+    const org=g.as_org?((g.asn?g.asn+' ':'')+esc(g.as_org)):'';
+    const enc=encodeURIComponent(a.ip);
+    html+='<tr><td class="ip"><a href="#" onclick="togglePeek('+i+',\''+enc+'\');return false" style="color:var(--accent,#8b5cf6);text-decoration:none;cursor:pointer">&#9662; '+esc(a.ip)+'</a> '+(g.net_type?netBadge(g.net_type):'')+'</td>'+
+      '<td>'+loc+(org?'<div style="font-size:11px;color:#888">'+org+'</div>':'')+'</td>'+
+      '<td>'+esc(m.first_seen||'-')+'</td><td>'+esc(m.last_seen||'-')+'</td>'+
+      '<td>'+((m.sessions||[]).length||0)+'</td><td>'+(m.cmd_count||0)+'</td>'+
+      '<td>'+(m.tool_count||0)+'</td>'+
+      '<td><button class="report-btn" onclick="showReport(\''+enc+'\')">Report</button></td></tr>'+
+      '<tr id="peek-'+i+'" style="display:none"><td colspan="8" style="padding:0"><div id="peek-body-'+i+'" class="peek-panel">Loading...</div></td></tr>';
+  });
+  html+='</table>';
+  el.innerHTML=html;
+}
+let peekOpen=-1;
+function togglePeek(i,encIp){
+  const row=document.getElementById('peek-'+i);
+  if(!row)return;
+  if(peekOpen===i){row.style.display='none';peekOpen=-1;return;}
+  if(peekOpen>=0){const prev=document.getElementById('peek-'+peekOpen);if(prev)prev.style.display='none';}
+  row.style.display='';
+  peekOpen=i;
+  const body=document.getElementById('peek-body-'+i);
+  if(body.dataset.loaded)return;
+  body.dataset.loaded='1';
+  fetch('/api/attackers/'+encIp+'/events?limit=200').then(r=>r.json()).then(d=>{
+    const evs=d.events||[];
+    const g=d.geo||{};
+    let head='<div style="padding:6px 12px;font-size:12px;color:#999;border-bottom:1px solid rgba(255,255,255,.06)">'+
+      (g.net_type?netBadge(g.net_type)+' ':'')+
+      esc(g.country||'Unknown')+(g.city?', '+esc(g.city):'')+
+      (g.as_org?' &middot; <span style="color:#a855f7">'+esc((g.asn?g.asn+' ':'')+g.as_org)+'</span>':'')+
+      (g.isp?' &middot; ISP: '+esc(g.isp):'')+'</div>';
+    if(!evs.length){body.innerHTML=head+'<div style="padding:10px;color:#888">No detailed events recorded for this IP.</div>';return;}
+    let h=head+'<div style="padding:8px 12px">';
+    evs.slice(-60).reverse().forEach(e=>{
+      const t=e.type||'';
+      let badge='',desc='';
+      if(t==='cmd'){badge='<span class="badge-ssh">CMD</span>';desc='<code>'+esc(String(e.cmd||'').slice(0,140))+'</code>';}
+      else if(t==='scan'){badge='<span class="badge-scan">SCAN</span>';desc='Port '+(e.port||'?')+(e.proto?' / '+esc(e.proto):'');}
+      else if(t==='auth'){badge='<span class="badge-ssh">AUTH</span>';desc=esc(e.event||'')+' '+esc(e.username||'')+' '+(e.success?'&#10004;':'&#10008;');}
+      else if(t==='tool'){badge='<span class="badge-wp">TOOL</span>';desc='<code>'+esc(String(e.tool||e.name||'').slice(0,100))+'</code>';}
+      else if(t==='web'){badge='<span class="badge-wp">WEB</span>';desc=esc(e.path||e.url||'');}
+      else {badge='<span class="badge-scan">'+esc(t.toUpperCase()||'EVT')+'</span>';desc=esc(JSON.stringify(e).slice(0,120));}
+      const ts=e.ts?(String(e.ts).split('T')[1]||String(e.ts)).slice(0,8):'';
+      h+='<div style="display:flex;gap:10px;align-items:baseline;padding:2px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.04)">'+
+        '<span style="color:#666;min-width:64px">'+ts+'</span>'+badge+'<span style="color:#bbb">'+desc+'</span></div>';
+    });
+    h+='</div>';
+    body.innerHTML=h;
+  }).catch(()=>{body.innerHTML='<div style="padding:10px;color:#e74c3c">Failed to load events.</div>';});
+}
+function loadAttackers(){
+  fetch('/api/attackers').then(r=>r.json()).then(d=>{
+    const rows=(d.attackers||[]).filter(isShellAttacker);
+    renderNetMix(rows);
+    renderAttackers(rows,'attackers-full');
+  }).catch(()=>{});
+}
+function loadAttackersFull(){
+  fetch('/api/attackers').then(r=>r.json()).then(d=>{
+    let rows=(d.attackers||[]).filter(isShellAttacker);
+    if(attackerFilter)rows=rows.filter(a=>(a.ip||'').includes(attackerFilter));
+    renderNetMix(rows);
+    renderAttackers(rows,'attackers-full');
+  }).catch(()=>{});
+}
+
+// ---- Live Shell Feed ----
+let liveCursor=0,liveSeen=new Set();
+function loadLive(){
+  fetch('/api/live?after='+liveCursor+'&limit=100').then(r=>r.json()).then(d=>{
+    const evs=d.events||[];
+    if(!evs.length)return;
+    evs.forEach(e=>{
+      if(liveSeen.has(e.id))return;
+      liveSeen.add(e.id);
+      if((e.ts_ms||0)>liveCursor)liveCursor=e.ts_ms;
+    });
+    // Rebuild shell panel from last 30 cmd events
+    const cmdEvs=[...liveSeen].map(id=>id).slice(-1);
+    // Simpler: rebuild from the events we have
+  }).catch(()=>{});
+}
+
+// Simpler live feed: poll and rebuild table
+let shellEvents=[];
+function pollLive(){
+  fetch('/api/live?after='+liveCursor+'&limit=100').then(r=>r.json()).then(d=>{
+    const evs=d.events||[];
+    let newOnes=false;
+    evs.forEach(e=>{
+      if(liveSeen.has(e.id))return;
+      liveSeen.add(e.id);newOnes=true;
+      if((e.ts_ms||0)>liveCursor)liveCursor=e.ts_ms;
+      if(e.type==='cmd')shellEvents.push(e);
+    });
+    if(!newOnes)return;
+    // Keep last 50
+    shellEvents=shellEvents.slice(-50);
+    // Render
+    const html=shellEvents.map(e=>{
+      const cmd=esc((e.cmd||'').slice(0,120));
+      const out=esc((e.out||'').split('\n')[0].slice(0,80));
+      return '<tr><td class="ts">'+esc((e.ts||'').slice(11,19))+'</td>'+
+        '<td class="ip">'+esc(e.ip||'')+'</td>'+
+        '<td class="cmd">$ '+cmd+'</td>'+
+        '<td class="out">'+out+'</td>'+
+        '<td><span class="svc shell">'+esc(e.route||'shell')+'</span></td></tr>';
+    }).join('');
+    const table='<table class="shell-table"><tr><th>Time</th><th>Source IP</th><th>Command</th><th>Output</th><th>Service</th></tr>'+html+'</table>';
+    const lf=document.getElementById('live-full');
+    if(lf)lf.innerHTML=table;
+    if(liveSeen.size>2000)liveSeen=new Set([...liveSeen].slice(-1000));
+  }).catch(()=>{});
+}
+
+// ---- Recent Logs (Logs page uses loadSectionLogs; overview panel removed) ----
+function loadRecentLogs(){
+  if(!document.getElementById('logs-panel'))return;
+  fetch('/api/recent-logs?limit=40').then(r=>r.json()).then(d=>{
+    const logs=d.logs||[];
+    if(!logs.length){document.getElementById('logs-panel').innerHTML='<div class="empty-state">No logs yet</div>';return;}
+    let html='<table class="logs-table"><tr><th>Time</th><th>Service</th><th>Event</th><th>Source IP</th><th>Details</th><th>Severity</th></tr>';
+    logs.forEach(l=>{
+      const sev=l.severity||'low';
+      html+='<tr><td class="ts">'+esc(l.ts||'')+'</td>'+
+        '<td><span class="svc-badge" style="font-size:10px;padding:2px 8px;border-radius:4px;background:var(--bg4);color:var(--text2)">'+esc(l.service||'')+'</span></td>'+
+        '<td class="event">'+esc(l.event||'')+'</td>'+
+        '<td class="ip">'+esc(l.ip||'')+'</td>'+
+        '<td class="detail">'+esc(l.detail||'')+'</td>'+
+        '<td><span class="sev-badge '+sev+'">'+sev.toUpperCase()+'</span></td></tr>';
+    });
+    html+='</table>';
+    document.getElementById('logs-panel').innerHTML=html;
+  }).catch(()=>{});
+}
+
+// ---- Section Logs ----
+function loadSectionLogs(service,btn){
+  document.querySelectorAll('#section-logs .filter-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  fetch('/api/logs?service='+service+'&limit=100').then(r=>r.json()).then(data=>{
+    const el=document.getElementById('logs-section-panel');
+    if(!data.length){el.innerHTML='<div class="empty-state">No logs found</div>';return;}
+    let html='';
+    data.forEach(log=>{
+      html+='<div style="padding:10px 18px;border-bottom:1px solid var(--border);font-family:monospace;font-size:12px;color:var(--text2);word-break:break-all">'+esc(JSON.stringify(log))+'</div>';
+    });
+    el.innerHTML=html;
+  }).catch(()=>{});
+}
+
+// ---- Report Modal ----
+function showReport(encIp){
+  const ip=decodeURIComponent(encIp);
+  document.getElementById('modal').classList.add('open');
+  const body=document.getElementById('modal-body');
+  body.innerHTML='<div class="empty-state">Generating incident report for '+esc(ip)+'...</div>';
+  fetch('/api/attackers/'+encodeURIComponent(ip)+'/report').then(r=>r.json()).then(rep=>{
+    if(rep.error){body.innerHTML='<div class="empty-state">Error: '+esc(rep.error)+'</div>';return;}
+    const g=rep.geo||{},sev=rep.severity||{level:'low',score:0,reasons:[]};
+    let html='<h2>'+esc(rep.ip)+' <span class="sev-badge-big '+esc(sev.level)+'">'+esc(sev.level.toUpperCase())+' &middot; '+sev.score+'</span></h2>';
+    html+='<div class="modal-meta">Location: '+esc(g.country||'Unknown')+(g.city?', '+esc(g.city):'')+' &middot; First seen '+esc(rep.first_seen||'-')+' &middot; Last seen '+esc(rep.last_seen||'-')+'</div>';
+    html+='<div class="modal-meta">Network: '+(g.net_type?'<span class="badge-net '+esc(g.net_type)+'">'+NET_LABELS[g.net_type]+'</span>':'unknown')+' &middot; '+esc(g.asn||'ASN ?')+' &middot; '+esc(g.as_org||g.isp||'org ?')+' &middot; Tor exit: '+(g.tor_exit?'yes':'no')+' &middot; Proxy/VPN: '+((g.proxy||g.hosting)?'yes':'no')+'</div>';
+    html+='<div class="modal-meta">Sessions: '+(rep.sessions||[]).length+' &middot; Commands: '+rep.total_commands+' &middot; Tool calls: '+rep.tool_calls+'</div>';
+    if(rep.narrative){html+='<div class="modal-section"><h4>Analyst Summary</h4><pre>'+esc(rep.narrative)+'</pre></div>';}
+    html+='<div class="modal-section"><h4>MITRE ATT&amp;CK Techniques</h4><div>';
+    html+=(rep.ttps||[]).length?rep.ttps.map(t=>'<span class="ttp-chip" title="'+esc((t.evidence||[]).join('; '))+'">'+esc(t.id)+' '+esc(t.name)+' ('+t.count+')</span>').join(''):'<span style="color:var(--text2);font-size:12px">No techniques matched.</span>';
+    html+='</div></div>';
+    html+='<div class="modal-section"><h4>Artifacts Touched</h4><pre>'+esc((rep.artifacts||[]).join('\n')||'none')+'</pre></div>';
+    html+='<div class="modal-section"><h4>Tools Used</h4><pre>'+esc((rep.tools_used||[]).map(t=>t.tool+' x'+t.count+(t.sample_args?'  '+t.sample_args:'')).join('\n')||'none')+'</pre></div>';
+    html+='<div class="modal-section"><h4>Port Scans</h4><pre>'+esc(rep.scans&&rep.scans.count?rep.scans.count+' probes — ports: '+(rep.scans.ports||[]).join(', '):'none')+'</pre></div>';
+    const fps=rep.browser_fingerprints||[];
+    if(fps.length){
+      html+='<div class="modal-section"><h4>Browser Fingerprints</h4><table class="shell-table"><tr><th>Time</th><th>Detail</th></tr>';
+      html+=fps.map(b=>'<tr><td class="ts">'+esc(b.ts||'')+'</td><td class="cmd">'+esc(b.detail||'')+'</td></tr>').join('');
+      html+='</table></div>';
+    }else{
+      html+='<div class="modal-section"><h4>Browser Fingerprints</h4><pre>none</pre></div>';
+    }
+    html+='<div class="modal-section"><h4>Severity Reasons</h4><pre>'+esc((sev.reasons||[]).map(r=>'• '+r).join('\n'))+'</pre></div>';
+    html+='<div class="modal-section"><h4>Command Timeline</h4><table class="shell-table"><tr><th>Time</th><th>Session</th><th>Route</th><th>Command</th></tr>';
+    html+=(rep.timeline||[]).map(e=>'<tr><td class="ts">'+esc(e.ts||'')+'</td><td>'+esc((e.session||'').slice(0,14))+'</td><td>'+esc(e.route||'')+'</td><td class="cmd">'+esc(e.cmd||'')+'</td></tr>').join('');
+    html+='</table></div>';
+    if(rep.markdown){html+='<button class="dl-btn" id="dl-md">Download report.md</button>';}
+    body.innerHTML=html;
+    if(rep.markdown){
+      document.getElementById('dl-md').onclick=function(){
+        const blob=new Blob([rep.markdown],{type:'text/markdown'});
+        const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='incident-'+rep.ip+'.md';a.click();URL.revokeObjectURL(a.href);
+      };
+    }
+  }).catch(()=>{body.innerHTML='<div class="empty-state">Report unavailable</div>';});
+}
+function closeReport(){document.getElementById('modal').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeReport();});
+
+// ---- Aggregate Reports ----
+let lastReport=null,lastPeriod='weekly';
+function loadReport(period){
+  lastPeriod=period;
+  document.getElementById('dl-rep-row').style.display='none';
+  const el=document.getElementById('report-out');
+  el.textContent='Generating '+period+' report...';
+  fetch('/api/report/'+period).then(r=>r.json()).then(d=>{
+    if(d.error){el.textContent='Error: '+d.error;return;}
+    lastReport=d;
+    let txt='Window: '+d.window_start+'  |  Attackers: '+d.attackers_active+
+      ' (new: '+(d.new_attackers||[]).length+')  |  Events: '+d.total_events+'\n';
+    txt+='By type: '+Object.entries(d.by_type||{}).map(kv=>kv[0]+'='+kv[1]).join(', ')+'\n';
+    txt+='TTPs: '+(d.ttps||[]).map(t=>t.id+' x'+t.count).join(', ')+'\n';
+    const mix=Object.entries(d.network_mix||{}).map(kv=>kv[0]+'='+kv[1]);
+    if(mix.length)txt+='Network mix: '+mix.join(', ')+'\n';
+    if((d.top_asns||[]).length)txt+='Top ASNs: '+d.top_asns.map(kv=>kv[0]+' x'+kv[1]).join(', ')+'\n';
+    if((d.browser_fingerprints||[]).length)txt+='Browser fingerprints captured: '+d.browser_fingerprints.length+'\n';
+    txt+='\n';
+    txt+='Top attackers:\n'+(d.per_ip||[]).slice(0,10).map(r=>r.ip+': '+r.events+' events').join('\n');
+    el.textContent=txt;
+    const cap=period.charAt(0).toUpperCase()+period.slice(1);
+    document.getElementById('dl-rep-md').textContent='Download '+cap+' .md';
+    document.getElementById('dl-rep-json').textContent='Download '+cap+' .json';
+    document.getElementById('dl-rep-row').style.display='';
+  }).catch(()=>{el.textContent='Report unavailable';});
+}
+function downloadReport(fmt){
+  if(!lastReport)return;
+  const stamp=(lastReport.generated_at||'report').slice(0,10);
+  const name='aggregate-'+lastPeriod+'-'+stamp+(fmt==='md'?'.md':'.json');
+  const body=fmt==='md'?(lastReport.markdown||''):
+    JSON.stringify(lastReport,null,1);
+  const blob=new Blob([body],{type:fmt==='md'?'text/markdown':'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+document.getElementById('dl-rep-md').onclick=function(){downloadReport('md');};
+document.getElementById('dl-rep-json').onclick=function(){downloadReport('json');};
+
+// ---- IOC Extractor ----
+let lastIOCs=null,lastIOCDays=30;
+const IOC_CATS=[['urls','URLs'],['domains','Domains'],['ips','Contacted IPs'],
+  ['payload_paths','Payload Paths'],['credentials','Credentials'],
+  ['dropped_files','Dropped Files'],['ssh_banners','SSH Banners']];
+function loadIOCs(days){
+  lastIOCDays=days;
+  document.getElementById('ioc-dl-row').style.display='none';
+  const el=document.getElementById('ioc-out');
+  el.innerHTML='<div class="empty-state">Extracting IOCs...</div>';
+  fetch('/api/iocs?days='+days).then(r=>r.json()).then(d=>{
+    if(d.error){el.innerHTML='<div class="empty-state">Error: '+esc(d.error)+'</div>';return;}
+    lastIOCs=d;
+    let html='<div style="font-size:12px;color:var(--muted,#8b95a7);margin-bottom:10px">'+
+      'Scanned '+d.attackers_scanned+' attacker dirs / '+d.events_scanned+' events / '+d.cowrie_files+' Cowrie files</div>';
+    let any=false;
+    IOC_CATS.forEach(([k,label])=>{
+      const rows=d[k]||[];
+      if(!rows.length)return;
+      any=true;
+      html+='<div class="modal-section"><h4>'+label+' ('+rows.length+')</h4>'+
+        '<table class="shell-table"><tr><th>Value</th><th>Hits</th><th>Source IPs</th><th>Last seen</th></tr>';
+      html+=rows.slice(0,25).map(r=>'<tr><td class="cmd" style="word-break:break-all">'+esc(r.value)+'</td>'+
+        '<td>'+r.count+'</td><td>'+esc((r.ips||[]).join(', '))+'</td><td class="ts">'+esc(r.last_seen||'')+'</td></tr>').join('');
+      html+='</table></div>';
+    });
+    if(!any)html+='<div class="empty-state">No IOCs found in this window.</div>';
+    el.innerHTML=html;
+    document.getElementById('ioc-dl-row').style.display='';
+  }).catch(()=>{el.innerHTML='<div class="empty-state">IOC extraction unavailable</div>';});
+}
+document.getElementById('ioc-dl-json').onclick=function(){
+  if(!lastIOCs)return;
+  const stamp=(lastIOCs.generated_at||'iocs').slice(0,10);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(lastIOCs,null,1)],{type:'application/json'}));
+  a.download='iocs-'+stamp+'.json';a.click();URL.revokeObjectURL(a.href);
+};
+document.getElementById('ioc-dl-csv').onclick=function(){
+  if(!lastIOCs)return;
+  let csv='category,value,count,ips,last_seen,sample\n';
+  IOC_CATS.forEach(([k])=>(lastIOCs[k]||[]).forEach(r=>{
+    csv+='"'+k+'","'+String(r.value).replace(/"/g,'""')+'",'+r.count+
+      ',"'+(r.ips||[]).join(' ')+'","'+(r.last_seen||'')+'","'+String(r.sample||'').replace(/"/g,'""')+'"\n';
+  }));
+  const stamp=(lastIOCs.generated_at||'iocs').slice(0,10);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='iocs-'+stamp+'.csv';a.click();URL.revokeObjectURL(a.href);
+};
+
+// ---- Service Control Center ----
+function ctlBadge(state){
+  if(state==='running')return '<span style="color:#2ecc71;font-weight:600">● RUNNING</span>';
+  if(state==='exited')return '<span style="color:#e74c3c;font-weight:600">● STOPPED</span>';
+  return '<span style="color:#8b95a7;font-weight:600">● '+String(state||'?').toUpperCase()+'</span>';
+}
+function loadServices(){
+  fetch('/api/services').then(r=>r.json()).then(d=>{
+    if(d.error){document.getElementById('ctl-grid').innerHTML='<div class="empty-state">'+d.error+'</div>';return;}
+    const mode=(d.mode||'').toUpperCase();
+    const badge=document.getElementById('ctl-mode-badge');
+    badge.textContent=mode;
+    badge.style.background=mode==='ARMED'?'rgba(46,204,113,.15)':(mode==='STEALTH'?'rgba(231,76,60,.15)':'rgba(224,163,11,.15)');
+    const grid=document.getElementById('ctl-grid');
+    grid.innerHTML='';
+    (d.services||[]).forEach(s=>{
+      const card=document.createElement('div');
+      card.style.cssText='border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:14px;background:rgba(255,255,255,.02)';
+      const running=s.state==='running';
+      const btn=running
+        ? '<button class="report-btn" style="margin:0" onclick="ctlAction(\''+s.name+'\',\'stop\')">Stop</button>'
+        : '<button class="report-btn" style="margin:0" onclick="ctlAction(\''+s.name+'\',\'start\')">Start</button>';
+      const rst='<button class="report-btn" style="margin:0;opacity:.75" onclick="ctlAction(\''+s.name+'\',\'restart\')">Restart</button>';
+      card.innerHTML='<div style="font-weight:600;margin-bottom:6px">'+s.label+'</div>'
+        +'<div style="font-size:13px;margin-bottom:4px">'+ctlBadge(s.state)+(s.uptime?' <span style="color:#8b95a7">up '+s.uptime+'</span>':'')+'</div>'
+        +'<div style="color:#8b95a7;font-size:11px;margin-bottom:10px">'+(s.facing?'attacker-facing':'internal')+'</div>'
+        +btn+' '+rst;
+      grid.appendChild(card);
+    });
+    const warn=document.getElementById('ctl-warn');
+    const wp=(d.services||[]).find(s=>s.name==='wordpress');
+    const my=(d.services||[]).find(s=>s.name==='mysql-honeypot');
+    if(wp&&my&&wp.state==='running'&&my.state!=='running'){warn.textContent='⚠ WordPress is up but MySQL is down — the bait site will show errors.';warn.style.display='';}
+    else warn.style.display='none';
+    const logEl=document.getElementById('ctl-log');
+    logEl.textContent=(d.log&&d.log.length)?d.log.join('\n'):'No actions yet.';
+  }).catch(()=>{});
+}
+function ctlAction(name,action){
+  const verb=action.charAt(0).toUpperCase()+action.slice(1);
+  const svc=name==='ai-agent'?'AI Agent (reports + LLM pause while down)':name;
+  if(!confirm(verb+' "'+svc+'"?'))return;
+  fetch('/api/services/'+name+'/'+action,{method:'POST'})
+    .then(r=>r.json()).then(()=>{setTimeout(loadServices,1200);})
+    .catch(()=>{});
+}
+function ctlSetMode(mode){
+  const msg=mode==='stealth'
+    ? 'GO STEALTH? All attacker-facing services (Cowrie, WordPress, MySQL) will stop. The honeypot goes dark.'
+    : 'ARM ALL? Cowrie, MySQL and WordPress will start (MySQL first). The honeypot starts accepting attackers.';
+  if(!confirm(msg))return;
+  fetch('/api/services/mode/'+mode,{method:'POST'})
+    .then(r=>r.json()).then(()=>{setTimeout(loadServices,2500);})
+    .catch(()=>{});
+}
+loadServices();
+setInterval(loadServices,5000);
+
+// ---- Search ----
+let attackerFilter='';
+function handleSearch(q){
+  // Filter attackers table (now on the Attackers page)
+  attackerFilter=q||'';
+  if(!q){loadAttackers();return;}
+  showSection('attackers');  // triggers loadAttackersFull, which applies the filter
+}
+
+// ---- Server IP ----
+function loadServerIP(){
+  fetch('/api/summary').then(()=>{}).catch(()=>{});
+  // Try to detect from agent
+  fetch('/api/attackers').then(r=>r.json()).then(()=>{
+    document.getElementById('server-ip-badge').textContent='Server: Online';
+  }).catch(()=>{});
+}
+
+// ---- Init (overview now: KPIs + distribution + health; the rest live on their pages) ----
+loadSummary();
+loadDist();
+loadTopIPs();
+loadAlerts();
+loadHealth();
+loadAttackers();
+loadFP();
+pollLive();
+loadServerIP();
+setInterval(loadSummary,15000);
+setInterval(loadDist,20000);
+setInterval(loadTopIPs,15000);
+setInterval(loadAlerts,10000);
+setInterval(loadHealth,30000);
+setInterval(loadAttackers,15000);
+setInterval(loadFP,20000);
+setInterval(pollLive,3000);
+</script>
+</body>
+</html>
