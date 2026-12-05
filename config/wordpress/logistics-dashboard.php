@@ -469,7 +469,7 @@
         </div>
 
         <div class="footer">
-            &copy; 2026 LogiTrans Global Inc. | Internal Use Only | Unauthorized Access is Monitored and Logged
+            &copy; 2026 LogiTrans Global Inc. | Internal Use Only
         </div>
     </div>
 </div>
