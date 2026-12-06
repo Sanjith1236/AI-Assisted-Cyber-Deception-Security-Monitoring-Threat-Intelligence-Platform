@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Add Phase 5a geo settings to docker-compose.yml (idempotent).
-
-Adds to the ai-agent service:
-    environment: GEO_MMDB, GEO_HELPER_URL
-    volumes:     ./data:/etc/geoip:ro
-    extra_hosts: geo-helper:host-gateway
+""" Adds to the ai-agent service:
+     environment: GEO_MMDB, GEO_HELPER_URL
+     volumes:     ./data:/etc/geoip:ro
+     extra_hosts: geo-helper:host-gateway
 
 Usage:  python3 scripts/patch-compose-geo.py [path/to/docker-compose.yml]
 """
