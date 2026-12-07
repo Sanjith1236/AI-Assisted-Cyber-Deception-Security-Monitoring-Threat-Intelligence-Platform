@@ -1,0 +1,17 @@
+[Unit]
+Description=Honeypot SYN-scan log forwarder (iptables LOG -> agent /ingest)
+After=network-online.target honeypot-ai-agent-1.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 /home/user/honeypot/scripts/scan-forwarder.py
+Restart=on-failure
+RestartSec=5
+#Environment=SCAN_AGENT_URL=http://127.0.0.1:9000/ingest
+#Environment=SCAN_SKIP_PORTS=22,2222,3306,5000,8080,8099,9000,11434
+#Environment=SCAN_LOG=/home/user/honeypot/logs/scan-forwarder.log
+
+[Install]
+WantedBy=multi-user.target
