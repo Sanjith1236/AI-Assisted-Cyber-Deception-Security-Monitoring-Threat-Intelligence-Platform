@@ -25,7 +25,7 @@ done
 iptables -C DOCKER-USER -p tcp --dport 5000 ! -s 100.64.0.0/10 -j DROP 2>/dev/null || iptables -I DOCKER-USER -p tcp --dport 5000 ! -s 100.64.0.0/10 -j DROP
 iptables -C DOCKER-USER -p tcp --dport 9000 ! -s 172.16.0.0/12 -j DROP 2>/dev/null || iptables -I DOCKER-USER -p tcp --dport 9000 ! -s 172.16.0.0/12 -j DROP
 
-# --- F4: SYN-scan detection (Phase 5b) ---
+# --- F4: SYN-scan detection ---
 # Log every new TCP SYN to the kernel ring buffer so scan-forwarder can
 # detect scans to closed ports (invisible at the application layer).
 # Non-terminating: packet continues through the chain normally.
