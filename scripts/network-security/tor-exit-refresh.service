@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh Tor exit-node list for honeypot geo enrichment
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/ubuntu/honeypot/scripts/tor-exit-refresh.sh
+User=ubuntu
