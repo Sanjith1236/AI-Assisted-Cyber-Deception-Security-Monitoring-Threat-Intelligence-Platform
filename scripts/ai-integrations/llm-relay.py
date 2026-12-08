@@ -2,8 +2,8 @@
 import socket, threading, time
 
 LAPTOP = "desktop*****************"
-LAPTOP_PORT = 11434
-LISTEN = 11434
+LAPTOP_PORT = ${PORT}
+LISTEN = ${PORT}
 
 
 def pipe(src, dst):
