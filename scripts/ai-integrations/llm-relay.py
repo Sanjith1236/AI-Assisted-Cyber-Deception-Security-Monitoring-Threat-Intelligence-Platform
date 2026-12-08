@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import socket, threading, time
 
-LAPTOP = "desktop-o73o209.tail433497.ts.net"
+LAPTOP = "desktop*****************"
 LAPTOP_PORT = 11434
 LISTEN = 11434
 
