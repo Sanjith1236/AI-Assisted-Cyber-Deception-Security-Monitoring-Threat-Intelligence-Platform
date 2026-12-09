@@ -1,0 +1,10 @@
+[Unit]
+Description=Monthly honeypot aggregate report (1st of month 06:30)
+
+[Timer]
+OnCalendar=*-*-01 06:30:00
+Persistent=true
+Unit=aggregate-reports.service
+
+[Install]
+WantedBy=timers.target
