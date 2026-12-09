@@ -220,6 +220,24 @@ This project provided practical experience with:
 - Automating background tasks and threat intelligence reporting.
 - Applying network filtering and private remote-access controls.
 
+## Project Evidence
+
+### 1. Honeypot Monitoring Overview
+
+![Honeypot monitoring overview](docs/evidence/dashboard/overview.webp)
+
+### 2. Threat Intelligence Reports and IOC Extraction
+
+![Reports and IOC extraction](docs/evidence/dashboard/reports-and-ioc.webp)
+
+### 3. Attacker Network Analysis and Browser Fingerprints
+
+![Attacker network and browser fingerprints](docs/evidence/dashboard/attacker-network-fingerprints.webp)
+
+### 4. Service Control and Audit Logging
+
+![Service control and audit log](docs/evidence/dashboard/service-control-audit.webp)
+
 ## Disclaimer
 
 This project is intended for cybersecurity education, defensive monitoring, and controlled security research.
