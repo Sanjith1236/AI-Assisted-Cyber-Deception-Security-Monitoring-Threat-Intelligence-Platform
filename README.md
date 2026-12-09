@@ -236,7 +236,7 @@ This project provided practical experience with:
 
 ### 4. Service Control and Audit Logging
 
-![Service control and audit log](docs/Evidence/Service control.png)
+![Service control and audit log](docs/Evidence/Service-control.png)
 
 ## Disclaimer
 
