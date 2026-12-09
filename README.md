@@ -21,7 +21,7 @@ threat intelligence components, and monitoring dashboard.
 
 <p align="center">
   <img
-    src="docs/images/architecture-diagram.webp"
+    src="docs/images/diagram.png"
     alt="AI-assisted cyber deception platform architecture"
     width="750"
   />
