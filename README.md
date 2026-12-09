@@ -224,19 +224,19 @@ This project provided practical experience with:
 
 ### 1. Honeypot Monitoring Overview
 
-![Honeypot monitoring overview](docs/evidence/dashboard/overview.webp)
+![Honeypot monitoring overview](docs/Evidence/Overview.png)
 
 ### 2. Threat Intelligence Reports and IOC Extraction
 
-![Reports and IOC extraction](docs/evidence/dashboard/reports-and-ioc.webp)
+![Reports and IOC extraction](docs/Evidence/reports & IOCs.png)
 
 ### 3. Attacker Network Analysis and Browser Fingerprints
 
-![Attacker network and browser fingerprints](docs/evidence/dashboard/attacker-network-fingerprints.webp)
+![Attacker network and browser fingerprints](docs/Evidence/network-fingerprints.png)
 
 ### 4. Service Control and Audit Logging
 
-![Service control and audit log](docs/evidence/dashboard/service-control-audit.webp)
+![Service control and audit log](docs/Evidence/Service control.png)
 
 ## Disclaimer
 
