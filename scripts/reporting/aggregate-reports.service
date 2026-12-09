@@ -1,0 +1,10 @@
+[Unit]
+Description=Honeypot weekly/monthly aggregate report generator (agent /report/*)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/curl -s -o /dev/null --max-time 120 http://127.0.0.1:9000/report/weekly
+ExecStart=/usr/bin/curl -s -o /dev/null --max-time 120 http://127.0.0.1:9000/report/monthly
