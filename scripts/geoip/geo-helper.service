@@ -1,0 +1,18 @@
+[Unit]
+Description=Honeypot GeoIP online fallback helper (ip-api.com, cached)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=user
+ExecStart=/usr/bin/python3 /home/user/honeypot/scripts/geo-helper.py
+Restart=on-failure
+RestartSec=5
+# Overrides if your paths differ:
+#Environment=GEO_BIND=0.0.0.0
+#Environment=GEO_PORT=8099
+#Environment=GEO_CACHE=/home/user/honeypot/data/geo-override.json
+
+[Install]
+WantedBy=multi-user.target
