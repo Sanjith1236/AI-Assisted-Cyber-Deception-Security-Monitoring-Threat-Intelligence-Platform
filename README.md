@@ -12,6 +12,27 @@ Collected events are processed by a Python-based AI agent, enriched with source 
 
 An AI-assisted analysis workflow uses a locally hosted Ollama model, connected to the cloud environment through Tailscale.
 
+
+## System Architecture
+
+The following diagram illustrates the complete project architecture,
+including the deception environment, AI processing pipeline,
+threat intelligence components, and monitoring dashboard.
+
+<p align="center">
+  <img
+    src="docs/images/architecture-diagram.webp"
+    alt="AI-assisted cyber deception platform architecture"
+    width="750"
+  />
+</p>
+
+### Explore the Architecture
+
+- [View the detailed architecture and Mermaid source](docs/architecture.md)
+- [Open the interactive GitDiagram](https://gitdiagram.com/sanjith1236/ai-assisted-cyber-deception-security-monitoring-threat-intelligence-platform)
+
+
 ## Key Features
 
 - **SSH Honeypot Monitoring:** Cowrie captures SSH connection attempts, commands, and attacker interactions.
