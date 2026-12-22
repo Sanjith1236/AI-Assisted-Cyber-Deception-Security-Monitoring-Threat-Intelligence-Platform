@@ -12,7 +12,6 @@ Collected events are processed by a Python-based AI agent, enriched with source 
 
 An AI-assisted analysis workflow uses a locally hosted Ollama model, connected to the cloud environment through Tailscale.
 
-
 ## System Architecture
 
 The following diagram illustrates the complete project architecture,
